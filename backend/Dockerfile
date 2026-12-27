@@ -5,11 +5,23 @@ WORKDIR /src
 COPY .mvn .mvn
 COPY pom.xml ./
 
-RUN mvn -B dependency:go-offline
+RUN printf '%s\n' \
+    '<settings>' \
+    '  <mirrors>' \
+    '    <mirror>' \
+    '      <id>google-central</id>' \
+    '      <name>Google Maven Central</name>' \
+    '      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>' \
+    '      <mirrorOf>central</mirrorOf>' \
+    '    </mirror>' \
+    '  </mirrors>' \
+    '</settings>' > /src/settings.xml
+
+RUN mvn -s /src/settings.xml -B dependency:go-offline
 
 COPY src src
 
-RUN mvn -B package -DskipTests
+RUN mvn -s /src/settings.xml -B package -DskipTests
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
